@@ -150,17 +150,64 @@ def rms_skew_ms(hop_ms: float, frame_ms_: float) -> float:
 
 
 def quantisation_floor(hop_ms: float, frame_ms_: float) -> dict[str, Any]:
-    pass
+    """Report the timing limits of the audio and camera grids."""
+    a = _positive(hop_ms, "hop_ms")
+    b = _positive(frame_ms_, "frame_ms")
+    wc = worst_case_skew_ms(a, b)
+    rms = rms_skew_ms(a, b)
+    va = a * a
+    vb = b * b
+    dominant = "hop" if a >= b else "frame"
+
+    return {
+        "worst_case_ms": wc,
+        "rms_ms": rms,
+        "ratio": wc / rms,
+        "dominant": dominant,
+        "dominant_share": max(va, vb) / (va + vb),
+    }
 
 
 def stamp_triple(capture_s: float, available_s: float,
                  decided_s: float) -> dict[str, float]:
-    pass
+    """Check timestamp order and calculate delays in milliseconds."""
+    c = _nonneg(capture_s, "capture_s")
+    a = _nonneg(available_s, "available_s")
+    d = _nonneg(decided_s, "decided_s")
+
+    if a < c or d < a:
+        raise ClockError("Timestamps must be in chronological order.")
+
+    return {
+        "capture_s": c,
+        "available_s": a,
+        "decided_s": d,
+        "to_available_ms": (a - c) * MS_PER_S,
+        "to_decided_ms": (d - a) * MS_PER_S,
+        "total_ms": (d - c) * MS_PER_S,
+    }
 
 
 def clock_agreement_ms(readings_a: Sequence[float],
                        readings_b: Sequence[float]) -> float:
-    pass
+    """Find the largest difference between paired clock readings."""
+    a = list(readings_a)
+    b = list(readings_b)
+
+    if not a or not b:
+        raise ClockError("Clock readings cannot be empty.")
+    if len(a) != len(b):
+        raise ClockError("Clock reading counts must match.")
+
+    worst = 0.0
+    for i, (x, y) in enumerate(zip(a, b)):
+        x = _finite(x, f"readings_a[{i}]")
+        y = _finite(y, f"readings_b[{i}]")
+        diff = abs(x - y)
+        if diff > worst:
+            worst = diff
+
+    return worst * MS_PER_S
 
 
 def queue_ms(capture_s: float, available_s: float) -> float:

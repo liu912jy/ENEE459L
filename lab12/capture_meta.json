@@ -1,8 +1,8 @@
 {
   "audio_file": "recording.wav",
-  "alsa_device": "plughw:0,0",
+  "alsa_device": "Windows sounddevice",
   "nominal_hz": 16000,
-  "audio_start_monotonic_s": 4819.268484,
-  "audio_end_monotonic_s": 4834.284612,
-  "elapsed_wall_s": 15.016127
+  "audio_start_monotonic_s": 202369.43788,
+  "audio_end_monotonic_s": 202384.458066,
+  "elapsed_wall_s": 15.020187
 }
